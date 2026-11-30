@@ -9,12 +9,14 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 MODES = ("none", "text", "text_graph")
+EVIDENCE_LAYOUTS = ("list", "path")
 SUITE_FILES = {"smoke": "eval_cases.json", "benchmark": "benchmark_cases.json"}
 DEVICE_OR_FORM = re.compile(r"(?<![A-Z0-9])(?:P|R)-\d{2}(?!\d)", re.IGNORECASE)
 REFERENCE = re.compile(r"那台|这台|该设备|那套|这套|(?:它|其)的|它")
 EXCLUDED_TARGET = re.compile(r"(?:别(?:再)?|不要(?:再)?|不用(?:再)?|不再|无需)\s*(?:查询|查看|查|看)\s*$")
 ARCHIVE_LOCATION = re.compile(r"档案夹|归档(?:位置|地点|文件夹|(?:到|至|在)?(?:哪|何处))|(?:在哪|何处).{0,8}归档")
 DEVICE_ARCHIVE_PATH = ("位于", "使用表单", "归档于")
+FORM_QUESTION = re.compile(r"表单|表号|哪张表|巡检表|记录表")
 IMPLICIT_GROUP_QUESTION = re.compile(
     r"(?:那[，,\s]*)?"
     r"(?:(?:归|由)?(?:哪个|哪一个|哪一|哪支)(?:小组|班组|组)(?:负责|管理)?"
@@ -121,9 +123,41 @@ def archive_path_evidence(entities, facts):
     return [fact for fact in facts if fact["id"] in path_ids]
 
 
-def prepare_turn(corpus, question, history=(), mode="text_graph", graph_lookup=None):
+def complete_path(entity, facts, relations):
+    chain = []
+    for relation in relations:
+        matches = [f for f in facts if f["subject"] == entity and f["relation"] == relation]
+        if len(matches) != 1:
+            return []
+        chain.append(matches[0])
+        entity = matches[0]["object"]
+    return chain
+
+
+def render_evidence(evidence, path):
+    path_ids = {fact["id"] for fact in path}
+    lines = [
+        f'[{item["id"]}] {item["title"]}：{item["text"]}'
+        for item in evidence if item["id"] not in path_ids
+    ]
+    if path:
+        nodes = [path[0]["subject"], *[fact["object"] for fact in path]]
+        node_roles = ("设备", "区域", "表单", "档案夹")
+        chain = " → ".join(f"{role} {node}" for role, node in zip(node_roles, nodes))
+        steps = [
+            f'{number}. {fact["subject"]} {fact["relation"]} {fact["object"]}（证据编号 {fact["id"]}）。'
+            for number, fact in enumerate(path, 1)
+        ]
+        lines = ["图谱关系链：" + chain, *steps, *lines]
+    return "\n".join(lines) or "无"
+
+
+def prepare_turn(corpus, question, history=(), mode="text_graph", graph_lookup=None,
+                 evidence_layout="list"):
     if mode not in MODES:
         raise ValueError(f"未知评测组 {mode}")
+    if evidence_layout not in EVIDENCE_LAYOUTS:
+        raise ValueError(f"未知证据格式 {evidence_layout}")
     question = question.strip()
     if not question:
         raise ValueError("请输入问题")
@@ -145,6 +179,7 @@ def prepare_turn(corpus, question, history=(), mode="text_graph", graph_lookup=N
 
     documents = []
     graph = []
+    path = []
     max_graph_hops = 0
     if not needs_clarification:
         if mode in ("text", "text_graph"):
@@ -164,6 +199,14 @@ def prepare_turn(corpus, question, history=(), mode="text_graph", graph_lookup=N
                 facts = archive_path_evidence(entities, facts)
             if implicit_group:
                 facts = [fact for fact in facts if fact["relation"] == "归属"]
+            if (
+                evidence_layout == "path"
+                and len(entities) == 1
+                and entities[0].startswith("P-")
+                and (archive_location or FORM_QUESTION.search(question))
+            ):
+                relations = DEVICE_ARCHIVE_PATH if archive_location else DEVICE_ARCHIVE_PATH[:2]
+                path = complete_path(entities[0], facts, relations)
             graph = [
                 {
                     "id": fact["id"], "title": "图谱台账",
@@ -173,9 +216,7 @@ def prepare_turn(corpus, question, history=(), mode="text_graph", graph_lookup=N
             ]
     evidence = documents + graph
     history_text = "\n".join(f"- {item}" for item in history) or "无"
-    evidence_text = "\n".join(
-        f'[{item["id"]}] {item["title"]}：{item["text"]}' for item in evidence
-    ) or "无"
+    evidence_text = render_evidence(evidence, path)
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": (
@@ -188,6 +229,7 @@ def prepare_turn(corpus, question, history=(), mode="text_graph", graph_lookup=N
         "question": question, "entities": entities, "evidence": evidence,
         "needs_clarification": needs_clarification, "messages": messages,
         "max_graph_hops": max_graph_hops,
+        "path_evidence_ids": [fact["id"] for fact in path],
     }
 
 

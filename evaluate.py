@@ -8,7 +8,10 @@ from time import perf_counter
 from urllib.error import URLError
 
 from neo4j_adapter import GraphLookupError, Neo4jLookup
-from qa import ChatClient, MODES, ROOT, SUITE_FILES, ModelResponseError, answer_turn, load_corpus, prepare_turn
+from qa import (
+    ChatClient, EVIDENCE_LAYOUTS, MODES, ROOT, SUITE_FILES, ModelResponseError,
+    answer_turn, load_corpus, prepare_turn,
+)
 
 
 def main():
@@ -16,6 +19,9 @@ def main():
     parser.add_argument("--suite", choices=SUITE_FILES, default="smoke", help="选择 12 题或 50 题")
     parser.add_argument("--infer", action="store_true", help="调用配置的模型地址")
     parser.add_argument("--neo4j", action="store_true", help="从 Neo4j 查询图谱证据")
+    parser.add_argument("--mode", choices=MODES, help="只跑指定证据组，默认跑全部三组")
+    parser.add_argument("--evidence-layout", choices=EVIDENCE_LAYOUTS, default="list")
+    parser.add_argument("--cases", type=Path, help="自定义题集，语料仍由 --suite 选择")
     parser.add_argument("--out", type=Path, help="保存逐题结果的 JSON 路径")
     args = parser.parse_args()
     if args.infer and args.out is None:
@@ -29,17 +35,24 @@ def main():
     except (ValueError, GraphLookupError) as error:
         parser.error(str(error))
     corpus = load_corpus(args.suite)
-    case_bytes = (ROOT / "data" / SUITE_FILES[args.suite]).read_bytes()
-    cases = json.loads(case_bytes)
+    case_file = args.cases or ROOT / "data" / SUITE_FILES[args.suite]
+    try:
+        case_bytes = case_file.read_bytes()
+        cases = json.loads(case_bytes)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    if not isinstance(cases, list) or not cases:
+        parser.error("评测题集必须是非空 JSON 列表")
+    modes = (args.mode,) if args.mode else MODES
     details = []
     for index, case in enumerate(cases, start=1):
         if client:
             print(f"{index}/{len(cases)} {case['id']}", file=sys.stderr, flush=True)
         question, history = case["turns"][-1], case["turns"][:-1]
-        for mode in MODES:
+        for mode in modes:
             start = perf_counter()
             try:
-                turn = prepare_turn(corpus, question, history, mode, graph_lookup)
+                turn = prepare_turn(corpus, question, history, mode, graph_lookup, args.evidence_layout)
                 result = answer_turn(turn, client)
             except ModelResponseError as error:
                 result = {"status": "error", "answer": "", "citations": [], "unknown_citations": [],
@@ -58,6 +71,7 @@ def main():
                 "challenge": case.get("challenge"),
                 "resolved_entities": turn["entities"],
                 "max_graph_hops": turn["max_graph_hops"],
+                "path_evidence_ids": turn["path_evidence_ids"],
                 "expected_facts": case["facts"], "expected_evidence_ids": expected,
                 "retrieved_evidence_ids": evidence_ids, "retrieved_evidence": turn["evidence"],
                 "missing_evidence_ids": sorted(set(expected) - set(evidence_ids)),
@@ -68,6 +82,8 @@ def main():
 
     summary = {
         "suite": args.suite,
+        "case_file": case_file.name,
+        "evidence_layout": args.evidence_layout,
         "cases_sha256": hashlib.sha256(case_bytes).hexdigest(),
         "corpus_sha256": hashlib.sha256(
             json.dumps(corpus, ensure_ascii=False, sort_keys=True).encode("utf-8")
@@ -80,7 +96,7 @@ def main():
         "runs": len(details),
         "retrieval_checks": {},
     }
-    for mode in MODES:
+    for mode in modes:
         rows = [row for row in details if row["mode"] == mode]
         labelled = [row for row in rows if row["expected_evidence_ids"]]
         summary["retrieval_checks"][mode] = {
@@ -107,7 +123,7 @@ def main():
                 ),
                 "unknown_citation_rows": sum(bool(row["unknown_citations"]) for row in details if row["mode"] == mode),
             }
-            for mode in MODES
+            for mode in modes
         }
     if args.out is not None:
         with args.out.open("x", encoding="utf-8") as destination:

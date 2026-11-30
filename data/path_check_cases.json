@@ -1,0 +1,178 @@
+[
+  {
+    "id": "path-check-01",
+    "category": "relation",
+    "turns": [
+      "给 P-01 填记录要选用什么表单编号？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-01 使用 R-02"
+    ],
+    "evidence_ids": [
+      "KG-01",
+      "KG-04"
+    ]
+  },
+  {
+    "id": "path-check-02",
+    "category": "relation",
+    "turns": [
+      "记录设备丙的日常记录应该填哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-03 使用 R-03"
+    ],
+    "evidence_ids": [
+      "KG-03",
+      "KG-05"
+    ]
+  },
+  {
+    "id": "path-check-03",
+    "category": "multiturn",
+    "turns": [
+      "查一下记录终端丁的区域。",
+      "那它对应的表单号是多少？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-04 使用 R-02"
+    ],
+    "evidence_ids": [
+      "KG-11",
+      "KG-04"
+    ]
+  },
+  {
+    "id": "path-check-04",
+    "category": "relation",
+    "turns": [
+      "资料终端戊要用的记录表编号是多少？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-07 使用 R-04"
+    ],
+    "evidence_ids": [
+      "KG-14",
+      "KG-16"
+    ]
+  },
+  {
+    "id": "path-check-05",
+    "category": "relation",
+    "turns": [
+      "P-02 的巡检表最后应该存到哪个档案夹？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-02 的巡检表进入演示档案夹 B"
+    ],
+    "evidence_ids": [
+      "KG-02",
+      "KG-05",
+      "KG-10"
+    ]
+  },
+  {
+    "id": "path-check-06",
+    "category": "relation",
+    "turns": [
+      "记录终端丁的记录表归档位置在哪里？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-04 的记录表进入演示档案夹 A"
+    ],
+    "evidence_ids": [
+      "KG-11",
+      "KG-04",
+      "KG-09"
+    ]
+  },
+  {
+    "id": "path-check-07",
+    "category": "relation",
+    "turns": [
+      "P-06 的巡检记录归档至何处？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-06 的巡检记录进入演示档案夹 D"
+    ],
+    "evidence_ids": [
+      "KG-13",
+      "KG-17",
+      "KG-24"
+    ]
+  },
+  {
+    "id": "path-check-08",
+    "category": "multiturn",
+    "turns": [
+      "先查 P-08 所在区域。",
+      "换成 P-07，表单归档到哪里？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-07 的表单进入演示档案夹 C"
+    ],
+    "evidence_ids": [
+      "KG-14",
+      "KG-16",
+      "KG-23"
+    ]
+  },
+  {
+    "id": "path-check-09",
+    "category": "relation",
+    "turns": [
+      "R-05 应存在哪个档案夹？"
+    ],
+    "status": "answered",
+    "facts": [
+      "R-05 归档于演示档案夹 D"
+    ],
+    "evidence_ids": [
+      "KG-24"
+    ]
+  },
+  {
+    "id": "path-check-10",
+    "category": "document",
+    "turns": [
+      "来访者签到时要登记什么、在哪签到？"
+    ],
+    "status": "answered",
+    "facts": [
+      "A1 签到点",
+      "访客代号",
+      "访问时段"
+    ],
+    "evidence_ids": [
+      "DOC-06"
+    ]
+  },
+  {
+    "id": "path-check-11",
+    "category": "insufficient",
+    "turns": [
+      "排水设备的位置在哪儿？"
+    ],
+    "status": "clarify",
+    "facts": [],
+    "evidence_ids": []
+  },
+  {
+    "id": "path-check-12",
+    "category": "insufficient",
+    "turns": [
+      "P-07 的安装年份是什么时候？"
+    ],
+    "status": "insufficient",
+    "facts": [],
+    "evidence_ids": []
+  }
+]

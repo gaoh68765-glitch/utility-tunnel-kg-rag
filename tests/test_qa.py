@@ -14,6 +14,31 @@ class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.corpus = load_json("corpus.json")
 
+    def test_evidence_chain_preserves_retrieved_ids_and_links_relations(self):
+        corpus = load_corpus("benchmark")
+        question = "P-08 的表单归档在哪里？"
+        listing = prepare_turn(corpus, question)
+        chain = prepare_turn(corpus, question, evidence_layout="path")
+
+        self.assertEqual(chain["evidence"], listing["evidence"])
+        self.assertEqual(chain["path_evidence_ids"], ["KG-15", "KG-17", "KG-24"])
+        self.assertEqual(chain["messages"][0], listing["messages"][0])
+        prompt = chain["messages"][1]["content"]
+        self.assertIn("设备 P-08 → 区域 D 区 → 表单 R-05 → 档案夹 演示档案夹 D", prompt)
+        self.assertIn("R-05 归档于 演示档案夹 D（证据编号 KG-24）", prompt)
+        for evidence in chain["evidence"]:
+            self.assertEqual(prompt.count(evidence["id"]), 1)
+
+    def test_evidence_chain_falls_back_for_incomplete_or_ambiguous_paths(self):
+        corpus = load_corpus("benchmark")
+        corpus["facts"] = [fact for fact in corpus["facts"] if fact["id"] != "KG-24"]
+        for question in ("P-08 的表单归档在哪里？", "P-04 和 P-08 用哪张表？", "P-08 在哪？"):
+            with self.subTest(question=question):
+                listing = prepare_turn(corpus, question)
+                chain = prepare_turn(corpus, question, evidence_layout="path")
+                self.assertEqual(chain["path_evidence_ids"], [])
+                self.assertEqual(chain["messages"], listing["messages"])
+
     def test_graph_group_keeps_text_and_adds_graph(self):
         question = "P-01 用哪张表？"
         none, text, graph = [
