@@ -3,6 +3,7 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
+from compare_preview import compare_reports
 from export_neo4j import cypher_for
 from neo4j_adapter import GRAPH_DATASETS, GRAPH_QUERIES, GRAPH_QUERY, Neo4jLookup
 
@@ -136,6 +137,27 @@ class PipelineTests(unittest.TestCase):
                 turn = prepare_turn(corpus, question, history)
                 self.assertEqual(turn["max_graph_hops"], hops)
                 self.assertEqual([item["id"] for item in turn["evidence"]], expected)
+
+    def test_preview_comparison_checks_protocol_and_evidence_order(self):
+        corpus = load_corpus()
+        turn = prepare_turn(corpus, "P-01 用哪张表？")
+        row = {
+            "case_id": "test", "mode": "text_graph", "status": "retrieved",
+            "resolved_entities": turn["entities"], "max_graph_hops": turn["max_graph_hops"],
+            "retrieved_evidence": turn["evidence"],
+        }
+        protocol = {"backend": "preview", "suite": "smoke", "cases_sha256": "a",
+                    "corpus_sha256": "b", "runs": 1}
+        fixture = {"summary": dict(protocol, graph_backend="fixture"), "results": [row]}
+        database = {"summary": dict(protocol, graph_backend="neo4j"), "results": [dict(row)]}
+        self.assertEqual(compare_reports(fixture, database)["matching_rows"], 1)
+
+        database["results"][0]["retrieved_evidence"] = list(reversed(turn["evidence"]))
+        self.assertEqual(compare_reports(fixture, database)["differences"][0]["fields"],
+                         ["retrieved_evidence"])
+        database["summary"]["corpus_sha256"] = "other"
+        with self.assertRaisesRegex(ValueError, "corpus_sha256"):
+            compare_reports(fixture, database)
 
     def test_neo4j_hop_limit_matches_question_type(self):
         graph = Mock()

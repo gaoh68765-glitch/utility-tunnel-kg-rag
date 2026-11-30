@@ -44,6 +44,7 @@ python demo.py --suite benchmark
 | [demo.py](demo.py) | 提供本机页面和问答接口 |
 | [neo4j_adapter.py](neo4j_adapter.py) | 可选的 Neo4j 参数化查询 |
 | [evaluate.py](evaluate.py) | 固定问题、历史和系统提示，切换三组证据输入 |
+| [compare_preview.py](compare_preview.py) | 校验评测协议并比较两种图谱后端的逐题证据 |
 | [data/](data/) | 12 道快速验收题、50 道回归题及对应的虚构语料 |
 
 ## 复跑评测
@@ -53,7 +54,7 @@ python -m unittest discover -s tests -v
 python evaluate.py --suite benchmark
 ```
 
-在 50 道合成回归题中，有 38 道标注了完整证据。仅文档组完整召回 **12/38**，文档＋图谱组完整召回 **37/38**。这组数据衡量本地样例的证据召回。模型回答质量和真实 Neo4j 实例的结果另行记录。 [评测口径与失败案例](docs/experiments.md)
+在 50 道合成回归题中，有 38 道标注了完整证据。仅文档组完整召回 **12/38**，文档＋图谱组完整召回 **37/38**。这组数据衡量本地样例的证据召回。真实 Neo4j 联调已在同一题集上通过逐题对照。模型回答质量另行评测。 [评测口径与失败案例](docs/experiments.md)
 
 ## 接入 Neo4j
 
@@ -65,11 +66,13 @@ python export_neo4j.py artifacts/neo4j_demo.cypher
 python export_neo4j.py --suite benchmark artifacts/neo4j_benchmark.cypher
 ```
 
-将对应脚本导入 Neo4j 测试库。在项目 Python 环境中安装 `py2neo`，设置 `NEO4J_URI`、`NEO4J_USER` 和 `NEO4J_PASSWORD` 后运行。
+将对应脚本导入 Neo4j 测试库。在项目 Python 环境中安装 `py2neo==2021.2.4`，设置 `NEO4J_URI`、`NEO4J_USER` 和 `NEO4J_PASSWORD` 后运行。
 
 ```text
-python demo.py --suite benchmark --neo4j
+python evaluate.py --suite benchmark --out artifacts/benchmark_fixture.json
 python evaluate.py --suite benchmark --neo4j --out artifacts/benchmark_neo4j.json
+python compare_preview.py artifacts/benchmark_fixture.json artifacts/benchmark_neo4j.json
+python demo.py --suite benchmark --neo4j
 ```
 
 ## 接入模型服务
