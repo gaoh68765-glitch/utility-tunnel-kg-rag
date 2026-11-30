@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管廊台账问答</title>
+<style>
+  body { margin: 0 auto; padding: 2rem 1rem; max-width: 740px; font: 16px/1.6 system-ui, sans-serif; color: #142528; background: #f4f8f7; }
+  h1 { margin: 0 0 1rem; }
+  section, form { background: white; border: 1px solid #d1dfdb; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
+  label { display: block; font-weight: 600; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 4rem; margin: .25rem 0 .75rem; font: inherit; }
+  select, button { font: inherit; padding: .35rem .65rem; border-radius: 6px; border: 1px solid #54706c; }
+  button[type=submit] { background: #164f44; color: white; }
+  button:disabled { opacity: .6; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+  h2 { font-size: 1.1rem; margin: 0; }
+  p, li { overflow-wrap: anywhere; white-space: pre-wrap; }
+  #error { color: #962328; }
+</style>
+</head>
+<body>
+<h1>管廊台账问答</h1>
+<form id="ask">
+  <label for="question">问题</label>
+  <textarea id="question" maxlength="300" placeholder="P-01 位于哪里？" required></textarea>
+  <div class="row">
+    <label for="mode">证据输入</label>
+    <select id="mode">
+      <option value="text_graph">文档＋图谱</option>
+      <option value="text">仅文档</option>
+      <option value="none">无检索</option>
+    </select>
+    <button id="send" type="submit">提交</button>
+    <button id="reset" type="button">新会话</button>
+  </div>
+  <p id="error" role="status" hidden></p>
+</form>
+<div id="responses" aria-live="polite"></div>
+<script>
+  const form = document.querySelector('#ask');
+  const question = document.querySelector('#question');
+  const mode = document.querySelector('#mode');
+  const responses = document.querySelector('#responses');
+  const errorBox = document.querySelector('#error');
+  const send = document.querySelector('#send');
+  const reset = document.querySelector('#reset');
+  let history = [];
+
+  function appendText(parent, tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  reset.addEventListener('click', () => {
+    history = [];
+    responses.replaceChildren();
+    errorBox.hidden = true;
+    question.value = '';
+    question.focus();
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorBox.hidden = true;
+    send.disabled = true;
+    reset.disabled = true;
+    const current = question.value.trim();
+    try {
+      const response = await fetch('/ask', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: current, history, mode: mode.value})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      history = [...history, current].slice(-3);
+      const card = document.createElement('section');
+      appendText(card, 'h2', current);
+      appendText(card, 'p', (result.backend === 'model' ? '模型回答：' : '证据预览：') + result.answer);
+      if (result.citations.length) {
+        appendText(card, 'p', '引用：' + result.citations.join('、'));
+      }
+      if (result.evidence.length) {
+        const list = appendText(card, 'ul', '');
+        for (const item of result.evidence) {
+          appendText(list, 'li', '[' + item.id + '] ' + item.title + '　' + item.text);
+        }
+      }
+      responses.prepend(card);
+      question.value = '';
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.hidden = false;
+    } finally {
+      send.disabled = false;
+      reset.disabled = false;
+      question.focus();
+    }
+  });
+</script>
+</body>
+</html>

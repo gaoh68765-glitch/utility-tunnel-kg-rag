@@ -1,0 +1,170 @@
+[
+  {
+    "id": "doc-01",
+    "category": "document",
+    "turns": [
+      "巡检表需要填写哪些字段？"
+    ],
+    "status": "answered",
+    "facts": [
+      "设备编号",
+      "记录时间",
+      "记录人",
+      "备注"
+    ],
+    "evidence_ids": [
+      "DOC-02"
+    ]
+  },
+  {
+    "id": "doc-02",
+    "category": "document",
+    "turns": [
+      "演示交接单交给谁？"
+    ],
+    "status": "answered",
+    "facts": [
+      "值班记录员"
+    ],
+    "evidence_ids": [
+      "DOC-03"
+    ]
+  },
+  {
+    "id": "doc-03",
+    "category": "document",
+    "turns": [
+      "查询历史记录时需要哪两个条件？"
+    ],
+    "status": "answered",
+    "facts": [
+      "设备编号",
+      "记录日期"
+    ],
+    "evidence_ids": [
+      "DOC-04"
+    ]
+  },
+  {
+    "id": "doc-04",
+    "category": "document",
+    "turns": [
+      "完成交接后，交接状态应标为什么？"
+    ],
+    "status": "answered",
+    "facts": [
+      "待确认"
+    ],
+    "evidence_ids": [
+      "DOC-03"
+    ]
+  },
+  {
+    "id": "rel-01",
+    "category": "relation",
+    "turns": [
+      "P-01 在哪里？"
+    ],
+    "status": "answered",
+    "facts": [
+      "A 区"
+    ],
+    "evidence_ids": [
+      "KG-01"
+    ]
+  },
+  {
+    "id": "rel-02",
+    "category": "relation",
+    "turns": [
+      "P-02 用哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "R-03"
+    ],
+    "evidence_ids": [
+      "KG-02",
+      "KG-05"
+    ]
+  },
+  {
+    "id": "rel-03",
+    "category": "relation",
+    "turns": [
+      "记录设备丙归哪个小组负责？"
+    ],
+    "status": "answered",
+    "facts": [
+      "乙组"
+    ],
+    "evidence_ids": [
+      "KG-08"
+    ]
+  },
+  {
+    "id": "rel-04",
+    "category": "relation",
+    "turns": [
+      "R-02 归档到哪里？"
+    ],
+    "status": "answered",
+    "facts": [
+      "演示档案夹 A"
+    ],
+    "evidence_ids": [
+      "KG-09"
+    ]
+  },
+  {
+    "id": "multi-01",
+    "category": "multiturn",
+    "turns": [
+      "P-01 在哪个区域？",
+      "那它用哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "R-02"
+    ],
+    "evidence_ids": [
+      "KG-01",
+      "KG-04"
+    ]
+  },
+  {
+    "id": "multi-02",
+    "category": "multiturn",
+    "turns": [
+      "P-02 在哪里？",
+      "刚才那台设备，哪个小组负责？"
+    ],
+    "status": "answered",
+    "facts": [
+      "乙组"
+    ],
+    "evidence_ids": [
+      "KG-07"
+    ]
+  },
+  {
+    "id": "gap-01",
+    "category": "insufficient",
+    "turns": [
+      "那台设备用哪张表？"
+    ],
+    "status": "clarify",
+    "facts": [],
+    "evidence_ids": []
+  },
+  {
+    "id": "gap-02",
+    "category": "insufficient",
+    "turns": [
+      "P-99 的采购日期是哪天？"
+    ],
+    "status": "insufficient",
+    "facts": [],
+    "evidence_ids": []
+  }
+]

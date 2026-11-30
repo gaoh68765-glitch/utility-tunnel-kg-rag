@@ -1,0 +1,198 @@
+import io
+import json
+import unittest
+from unittest.mock import Mock, patch
+
+from export_neo4j import cypher_for
+from neo4j_adapter import GRAPH_DATASETS, GRAPH_QUERIES, GRAPH_QUERY, Neo4jLookup
+
+from qa import ChatClient, load_corpus, load_json, mentions, prepare_turn, preview
+
+
+class PipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_json("corpus.json")
+
+    def test_graph_group_keeps_text_and_adds_graph(self):
+        question = "P-01 用哪张表？"
+        none, text, graph = [
+            prepare_turn(self.corpus, question, mode=mode)
+            for mode in ("none", "text", "text_graph")
+        ]
+        self.assertEqual(none["evidence"], [])
+        self.assertTrue(text["evidence"])
+        self.assertEqual(text["evidence"], graph["evidence"][:len(text["evidence"])])
+        self.assertTrue({"KG-01", "KG-04"} <= {item["id"] for item in graph["evidence"]})
+        for turn in (text, graph):
+            self.assertEqual(turn["messages"][0], none["messages"][0])
+            self.assertEqual(
+                turn["messages"][1]["content"].split("\n\n证据\n")[0],
+                none["messages"][1]["content"].split("\n\n证据\n")[0],
+            )
+
+    def test_followup_uses_only_the_supplied_session(self):
+        question = "那台设备用哪张表？"
+        first = prepare_turn(self.corpus, question, ["P-01 位于哪里？"])
+        second = prepare_turn(self.corpus, question, ["P-02 位于哪里？"])
+        fresh = prepare_turn(self.corpus, question)
+        self.assertEqual(first["entities"], ["P-01"])
+        self.assertEqual(second["entities"], ["P-02"])
+        self.assertEqual(fresh["evidence"], [])
+        self.assertEqual(preview(fresh)["status"], "clarify")
+
+    def test_long_alias_takes_precedence_without_losing_distinct_mentions(self):
+        aliases = {
+            "P-70": ["温度探头", "现场探头"],
+            "P-71": ["温度探头备用", "现场探头"],
+        }
+        self.assertEqual(mentions("温度探头备用用哪张表？", aliases), ["P-71"])
+        self.assertEqual(mentions("比较温度探头和温度探头备用", aliases), ["P-70", "P-71"])
+        self.assertEqual(mentions("现场探头需要登记吗？", aliases), ["P-70", "P-71"])
+
+    def test_device_switch_ignores_explicitly_excluded_target(self):
+        corpus = {"aliases": {}, "documents": [], "facts": []}
+        current = "改为查询 p-71，不要查 P-70。"
+        turn = prepare_turn(corpus, current, ["先查 P-70。"])
+        next_turn = prepare_turn(corpus, "那台设备在哪？", ["先查 P-70。", current])
+        self.assertEqual(turn["entities"], ["P-71"])
+        self.assertEqual(next_turn["entities"], ["P-71"])
+        self.assertFalse(next_turn["needs_clarification"])
+        self.assertEqual(mentions("比较 P-70 和 P-71", {}), ["P-70", "P-71"])
+
+    def test_implicit_group_question_reads_the_latest_device(self):
+        corpus = {
+            "aliases": {}, "documents": [], "facts": [
+                {"id": "T-1", "subject": "P-70", "relation": "位于", "object": "北区"},
+                {"id": "T-2", "subject": "P-70", "relation": "归属", "object": "甲组"},
+            ],
+        }
+        turn = prepare_turn(corpus, "那由哪支班组管理？", ["查一下 P-70 的位置。"])
+        self.assertEqual(turn["entities"], ["P-70"])
+        self.assertEqual(turn["max_graph_hops"], 1)
+        self.assertEqual([item["id"] for item in turn["evidence"]], ["T-2"])
+
+    def test_implicit_group_question_clarifies_ambiguous_or_stale_context(self):
+        for history in (
+            [],
+            ["比较 P-70 和 P-71。"],
+            ["查 P-70。", "访客在哪里签到？"],
+            ["查 P-70。", "R-70 的归档在哪？"],
+        ):
+            with self.subTest(history=history):
+                turn = prepare_turn(self.corpus, "负责班组是哪个？", history)
+                self.assertEqual(preview(turn)["status"], "clarify")
+                self.assertEqual(turn["evidence"], [])
+
+    def test_explicit_topic_does_not_inherit_device_for_group_query(self):
+        turn = prepare_turn(self.corpus, "访客由哪个小组负责？", ["查 P-70。"])
+        self.assertEqual(turn["entities"], [])
+        self.assertFalse(turn["needs_clarification"])
+
+    def test_ambiguous_device_requires_clarification(self):
+        turn = prepare_turn(self.corpus, "那台用哪张表？", ["P-01 或 P-02 在哪？"])
+        self.assertTrue(turn["needs_clarification"])
+        self.assertEqual(turn["evidence"], [])
+
+    def test_all_annotated_examples_have_expected_graph_group_sources(self):
+        for case in load_json("eval_cases.json"):
+            with self.subTest(case=case["id"]):
+                turn = prepare_turn(self.corpus, case["turns"][-1], case["turns"][:-1])
+                ids = {item["id"] for item in turn["evidence"]}
+                self.assertLessEqual(set(case["evidence_ids"]), ids)
+                if case["status"] != "answered":
+                    self.assertEqual(preview(turn)["status"], case["status"])
+
+    def test_neo4j_lookups_are_scoped_to_graph_mode_and_demo_dataset(self):
+        graph = Mock()
+        graph.run.return_value.data.return_value = self.corpus["facts"][:1]
+        lookup = Neo4jLookup(graph)
+        for mode in ("none", "text"):
+            prepare_turn(self.corpus, "P-01 在哪里？", mode=mode, graph_lookup=lookup)
+        graph.run.assert_not_called()
+        result = prepare_turn(self.corpus, "P-01 在哪里？", graph_lookup=lookup)
+        self.assertIn("KG-01", {item["id"] for item in result["evidence"]})
+        graph.run.assert_called_once_with(
+            GRAPH_QUERY, {"dataset": "utility_tunnel_demo", "entities": ["P-01"]}
+        )
+
+    def test_archive_uses_only_expected_relationship_path(self):
+        facts = [
+            {"id": "T-1", "subject": "P-70", "relation": "位于", "object": "北区"},
+            {"id": "T-2", "subject": "P-70", "relation": "归属", "object": "甲组"},
+            {"id": "T-3", "subject": "北区", "relation": "使用表单", "object": "R-70"},
+            {"id": "T-4", "subject": "R-70", "relation": "归档于", "object": "夹甲"},
+            {"id": "T-5", "subject": "甲组", "relation": "归档于", "object": "夹乙"},
+        ]
+        corpus = {"aliases": {}, "documents": [], "facts": facts}
+        cases = [
+            ("P-70 的表归档在哪里？", [], 3, ["T-1", "T-3", "T-4"]),
+            ("它的表放哪个档案夹？", ["查看 P-70"], 3, ["T-1", "T-3", "T-4"]),
+            ("R-70 的归档位置是哪里？", [], 1, ["T-4"]),
+            ("P-70 用哪张表？", [], 2, ["T-1", "T-2", "T-3", "T-5"]),
+            ("P-70 在哪个区域？", [], 2, ["T-1", "T-2", "T-3", "T-5"]),
+        ]
+        for question, history, hops, expected in cases:
+            with self.subTest(question=question):
+                turn = prepare_turn(corpus, question, history)
+                self.assertEqual(turn["max_graph_hops"], hops)
+                self.assertEqual([item["id"] for item in turn["evidence"]], expected)
+
+    def test_neo4j_hop_limit_matches_question_type(self):
+        graph = Mock()
+        graph.run.return_value.data.return_value = []
+        lookup = Neo4jLookup(graph)
+        for question, entities, hops in (
+            ("P-70 的表归档到哪里？", ["P-70"], 3),
+            ("R-70 归档到哪里？", ["R-70"], 1),
+            ("P-70 用哪张表？", ["P-70"], 2),
+        ):
+            with self.subTest(question=question):
+                prepare_turn(self.corpus, question, graph_lookup=lookup)
+                self.assertEqual(graph.run.call_args.args, (
+                    GRAPH_QUERIES[hops], {"dataset": "utility_tunnel_demo", "entities": entities}
+                ))
+
+    def test_benchmark_labels_reference_unique_valid_evidence(self):
+        corpus = load_corpus("benchmark")
+        cases = load_json("benchmark_cases.json")
+        source_ids = [item["id"] for kind in ("documents", "facts") for item in corpus[kind]]
+        known_ids = set(source_ids)
+        self.assertEqual(len(known_ids), len(source_ids))
+        self.assertEqual(len({case["id"] for case in cases}), 50)
+        self.assertEqual(len({tuple(case["turns"]) for case in cases}), len(cases))
+        for case in cases:
+            with self.subTest(case=case["id"]):
+                expected = set(case["evidence_ids"])
+                distractors = set(case.get("distractor_ids", []))
+                self.assertLessEqual(expected | distractors, known_ids)
+                self.assertFalse(expected & distractors)
+                self.assertEqual(case["status"] == "answered", bool(expected and case["facts"]))
+
+    def test_benchmark_export_uses_the_same_neo4j_dataset_as_lookup(self):
+        graph = Mock()
+        lookup = Neo4jLookup(graph, suite="benchmark")
+        lookup(["P-05"])
+        dataset = GRAPH_DATASETS["benchmark"]
+        graph.run.assert_called_once_with(GRAPH_QUERY, {"dataset": dataset, "entities": ["P-05"]})
+        statements = list(cypher_for(load_corpus("benchmark")["facts"], "benchmark"))
+        self.assertEqual(len(statements), 26)
+        for statement in statements:
+            self.assertIn(f'dataset: "{dataset}"', statement)
+            self.assertNotIn(GRAPH_DATASETS["smoke"], statement)
+
+    def test_model_client_validates_citation_ids(self):
+        model_output = {"status": "answered", "answer": "位于 A 区", "citations": ["KG-01", "KG-99"]}
+        response = {"choices": [{"message": {"content": json.dumps(model_output)}}]}
+        turn = prepare_turn(self.corpus, "P-01 位于哪里？")
+        client = ChatClient("http://127.0.0.1:8000/v1", "demo")
+        with patch("qa.urlopen", return_value=io.BytesIO(json.dumps(response).encode())) as call:
+            result = client.answer(turn)
+            request = call.call_args.args[0]
+        self.assertEqual(request.full_url, "http://127.0.0.1:8000/v1/chat/completions")
+        self.assertEqual(json.loads(request.data)["messages"], turn["messages"])
+        self.assertEqual(result["citations"], ["KG-01"])
+        self.assertEqual(result["unknown_citations"], ["KG-99"])
+
+
+if __name__ == "__main__":
+    unittest.main()

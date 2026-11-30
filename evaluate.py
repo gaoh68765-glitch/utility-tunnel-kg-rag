@@ -1,0 +1,98 @@
+import argparse
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+from time import perf_counter
+from urllib.error import URLError
+
+from neo4j_adapter import GraphLookupError, Neo4jLookup
+from qa import ChatClient, MODES, ROOT, SUITE_FILES, load_corpus, prepare_turn, preview
+
+
+def main():
+    parser = argparse.ArgumentParser(description="运行固定样例的三组证据对照")
+    parser.add_argument("--suite", choices=SUITE_FILES, default="smoke", help="选择 12 题或 50 题")
+    parser.add_argument("--infer", action="store_true", help="调用配置的模型地址")
+    parser.add_argument("--neo4j", action="store_true", help="从 Neo4j 查询图谱证据")
+    parser.add_argument("--out", type=Path, help="保存逐题结果的 JSON 路径")
+    args = parser.parse_args()
+    if args.infer and args.out is None:
+        parser.error("模型评测需用 --out 保存逐题结果")
+    if args.out is not None and args.out.exists():
+        parser.error("输出文件已存在，请指定新路径")
+
+    try:
+        client = ChatClient.from_env() if args.infer else None
+        graph_lookup = Neo4jLookup.from_env(args.suite) if args.neo4j else None
+    except (ValueError, GraphLookupError) as error:
+        parser.error(str(error))
+    corpus = load_corpus(args.suite)
+    case_bytes = (ROOT / "data" / SUITE_FILES[args.suite]).read_bytes()
+    cases = json.loads(case_bytes)
+    details = []
+    for case in cases:
+        question, history = case["turns"][-1], case["turns"][:-1]
+        for mode in MODES:
+            start = perf_counter()
+            try:
+                turn = prepare_turn(corpus, question, history, mode, graph_lookup)
+                result = client.answer(turn) if client else preview(turn)
+            except GraphLookupError as error:
+                parser.exit(1, f'{case["id"]} / {mode} {error}\n')
+            except (URLError, TimeoutError, ValueError, TypeError, KeyError, IndexError) as error:
+                parser.exit(1, f'{case["id"]} / {mode} 模型调用失败（{type(error).__name__}）\n')
+            elapsed_ms = round((perf_counter() - start) * 1000, 2)
+            evidence_ids = [item["id"] for item in turn["evidence"]]
+            expected = case["evidence_ids"]
+            distractors = case.get("distractor_ids", [])
+            details.append({
+                "case_id": case["id"], "category": case["category"], "mode": mode,
+                "turns": case["turns"], "expected_status": case["status"],
+                "challenge": case.get("challenge"),
+                "resolved_entities": turn["entities"],
+                "max_graph_hops": turn["max_graph_hops"],
+                "expected_facts": case["facts"], "expected_evidence_ids": expected,
+                "retrieved_evidence_ids": evidence_ids, "retrieved_evidence": turn["evidence"],
+                "missing_evidence_ids": sorted(set(expected) - set(evidence_ids)),
+                "retrieved_distractor_ids": sorted(set(distractors) & set(evidence_ids)),
+                "elapsed_ms": elapsed_ms,
+                **result,
+            })
+
+    summary = {
+        "suite": args.suite,
+        "cases_sha256": hashlib.sha256(case_bytes).hexdigest(),
+        "corpus_sha256": hashlib.sha256(
+            json.dumps(corpus, ensure_ascii=False, sort_keys=True).encode("utf-8")
+        ).hexdigest(),
+        "categories": dict(Counter(case["category"] for case in cases)),
+        "backend": "model" if client else "preview",
+        "model": client.model if client else None,
+        "graph_backend": "neo4j" if graph_lookup else "fixture",
+        "questions": len(cases),
+        "runs": len(details),
+        "retrieval_checks": {},
+    }
+    for mode in MODES:
+        rows = [row for row in details if row["mode"] == mode]
+        labelled = [row for row in rows if row["expected_evidence_ids"]]
+        summary["retrieval_checks"][mode] = {
+            "all_expected_sources_retrieved": sum(
+                set(row["expected_evidence_ids"]) <= set(row["retrieved_evidence_ids"])
+                for row in labelled
+            ),
+            "questions_with_labelled_sources": len(labelled),
+            "questions_with_labelled_distractors_retrieved": sum(
+                bool(row["retrieved_distractor_ids"]) for row in rows
+            ),
+        }
+    if args.out is not None:
+        with args.out.open("x", encoding="utf-8") as destination:
+            json.dump({"summary": summary, "results": details}, destination, ensure_ascii=False, indent=2)
+            destination.write("\n")
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

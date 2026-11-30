@@ -1,0 +1,771 @@
+[
+  {
+    "id": "doc-01",
+    "category": "document",
+    "turns": [
+      "巡检记录必须保留哪四项信息？"
+    ],
+    "status": "answered",
+    "facts": [
+      "设备编号",
+      "记录时间",
+      "记录人",
+      "备注"
+    ],
+    "evidence_ids": [
+      "DOC-02"
+    ],
+    "challenge": "paraphrase"
+  },
+  {
+    "id": "doc-02",
+    "category": "document",
+    "turns": [
+      "交接单应该交到谁手上，状态又要置成什么？"
+    ],
+    "status": "answered",
+    "facts": [
+      "值班记录员",
+      "待确认"
+    ],
+    "evidence_ids": [
+      "DOC-03"
+    ]
+  },
+  {
+    "id": "doc-03",
+    "category": "document",
+    "turns": [
+      "回查上一班的历史记录，有哪两个检索条件？"
+    ],
+    "status": "answered",
+    "facts": [
+      "设备编号",
+      "记录日期"
+    ],
+    "evidence_ids": [
+      "DOC-04"
+    ]
+  },
+  {
+    "id": "doc-04",
+    "category": "document",
+    "turns": [
+      "设备的区域归属应该按哪份资料认定？"
+    ],
+    "status": "answered",
+    "facts": [
+      "演示图谱台账"
+    ],
+    "evidence_ids": [
+      "DOC-01"
+    ]
+  },
+  {
+    "id": "doc-05",
+    "category": "document",
+    "turns": [
+      "怎样确认一台设备由哪个小组负责？按什么信息来认定？"
+    ],
+    "status": "answered",
+    "facts": [
+      "演示图谱台账"
+    ],
+    "evidence_ids": [
+      "DOC-05"
+    ]
+  },
+  {
+    "id": "doc-06",
+    "category": "document",
+    "turns": [
+      "访客从哪里签到，需要登记什么？"
+    ],
+    "status": "answered",
+    "facts": [
+      "A1 签到点",
+      "访客代号",
+      "访问时段"
+    ],
+    "evidence_ids": [
+      "DOC-06"
+    ]
+  },
+  {
+    "id": "doc-07",
+    "category": "document",
+    "turns": [
+      "一条异常备注需要填哪三类内容？"
+    ],
+    "status": "answered",
+    "facts": [
+      "现象",
+      "发现时间",
+      "就近位置"
+    ],
+    "evidence_ids": [
+      "DOC-07"
+    ]
+  },
+  {
+    "id": "doc-08",
+    "category": "document",
+    "turns": [
+      "上传附件时，哪些图片格式可用？单条记录最多附几张？"
+    ],
+    "status": "answered",
+    "facts": [
+      "JPG",
+      "PNG",
+      "最多三张"
+    ],
+    "evidence_ids": [
+      "DOC-08"
+    ]
+  },
+  {
+    "id": "doc-09",
+    "category": "document",
+    "turns": [
+      "我想申领一份台账副本，交给谁，需要提供哪两项信息？"
+    ],
+    "status": "answered",
+    "facts": [
+      "台账管理员",
+      "记录编号",
+      "班次"
+    ],
+    "evidence_ids": [
+      "DOC-09"
+    ]
+  },
+  {
+    "id": "doc-10",
+    "category": "document",
+    "turns": [
+      "蓝色和灰色封面的交接指引里，哪个版本当前可用？"
+    ],
+    "status": "answered",
+    "facts": [
+      "蓝色封面的 V2"
+    ],
+    "evidence_ids": [
+      "DOC-10"
+    ]
+  },
+  {
+    "id": "doc-11",
+    "category": "document",
+    "turns": [
+      "更新设备卡片之前要核对什么？设备名称有什么用途？"
+    ],
+    "status": "answered",
+    "facts": [
+      "设备编号",
+      "所属区域",
+      "设备名称仅用于显示"
+    ],
+    "evidence_ids": [
+      "DOC-11"
+    ]
+  },
+  {
+    "id": "doc-12",
+    "category": "document",
+    "turns": [
+      "空白记录纸从哪里取，取用要填哪个编号的登记单？"
+    ],
+    "status": "answered",
+    "facts": [
+      "演示柜",
+      "Q-05"
+    ],
+    "evidence_ids": [
+      "DOC-12"
+    ]
+  },
+  {
+    "id": "rel-01",
+    "category": "relation",
+    "turns": [
+      "P-04 属于哪个区域？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-04 位于 A 区"
+    ],
+    "evidence_ids": [
+      "KG-11"
+    ]
+  },
+  {
+    "id": "rel-02",
+    "category": "relation",
+    "turns": [
+      "P-05 在哪一片区域？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-05 位于 C 区"
+    ],
+    "evidence_ids": [
+      "KG-12"
+    ]
+  },
+  {
+    "id": "rel-03",
+    "category": "relation",
+    "turns": [
+      "P-06 的位置是什么？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-06 位于 D 区"
+    ],
+    "evidence_ids": [
+      "KG-13"
+    ]
+  },
+  {
+    "id": "rel-04",
+    "category": "relation",
+    "turns": [
+      "资料终端戊在哪个区域？"
+    ],
+    "status": "answered",
+    "facts": [
+      "资料终端戊位于 C 区"
+    ],
+    "evidence_ids": [
+      "KG-14"
+    ],
+    "challenge": "alias"
+  },
+  {
+    "id": "rel-05",
+    "category": "relation",
+    "turns": [
+      "交接终端己由哪个小组负责？"
+    ],
+    "status": "answered",
+    "facts": [
+      "交接终端己由丁组负责"
+    ],
+    "evidence_ids": [
+      "KG-22"
+    ],
+    "challenge": "alias"
+  },
+  {
+    "id": "rel-06",
+    "category": "relation",
+    "turns": [
+      "给 P-04 填所属区域的巡检表，表单编号是多少？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-04 使用 R-02"
+    ],
+    "evidence_ids": [
+      "KG-11",
+      "KG-04"
+    ],
+    "challenge": "two_hop"
+  },
+  {
+    "id": "rel-07",
+    "category": "relation",
+    "turns": [
+      "P-05 的巡检要选哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-05 使用 R-04"
+    ],
+    "evidence_ids": [
+      "KG-12",
+      "KG-16"
+    ],
+    "challenge": "two_hop"
+  },
+  {
+    "id": "rel-08",
+    "category": "relation",
+    "turns": [
+      "巡检记录器备用用哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "巡检记录器备用 P-06 使用 R-05"
+    ],
+    "evidence_ids": [
+      "KG-13",
+      "KG-17"
+    ],
+    "challenge": "similar_alias",
+    "distractor_ids": [
+      "KG-12",
+      "KG-16"
+    ]
+  },
+  {
+    "id": "rel-09",
+    "category": "relation",
+    "turns": [
+      "P-07 的负责小组叫什么？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-07 由丙组负责"
+    ],
+    "evidence_ids": [
+      "KG-21"
+    ]
+  },
+  {
+    "id": "rel-10",
+    "category": "relation",
+    "turns": [
+      "R-04 的表单归档到哪个档案夹？"
+    ],
+    "status": "answered",
+    "facts": [
+      "R-04 归档于演示档案夹 C"
+    ],
+    "evidence_ids": [
+      "KG-23"
+    ]
+  },
+  {
+    "id": "rel-11",
+    "category": "relation",
+    "turns": [
+      "P-02 和 P-03 是否处于同一区域？如果是，是哪一区？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-02 和 P-03 均位于 B 区"
+    ],
+    "evidence_ids": [
+      "KG-02",
+      "KG-03"
+    ],
+    "challenge": "comparison"
+  },
+  {
+    "id": "rel-12",
+    "category": "relation",
+    "turns": [
+      "比较 P-01 与 P-04 的位置和归属小组。"
+    ],
+    "status": "answered",
+    "facts": [
+      "两台设备均位于 A 区",
+      "P-01 归甲组",
+      "P-04 归丙组"
+    ],
+    "evidence_ids": [
+      "KG-01",
+      "KG-06",
+      "KG-11",
+      "KG-18"
+    ],
+    "challenge": "comparison"
+  },
+  {
+    "id": "rel-13",
+    "category": "relation",
+    "turns": [
+      "只知道设备是 P-05，它的巡检表应该进哪个档案夹？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-05 的巡检表进入演示档案夹 C"
+    ],
+    "evidence_ids": [
+      "KG-12",
+      "KG-16",
+      "KG-23"
+    ],
+    "challenge": "three_hop"
+  },
+  {
+    "id": "rel-14",
+    "category": "relation",
+    "turns": [
+      "P-06 和 P-08 是否用同一张表？表号多少？"
+    ],
+    "status": "answered",
+    "facts": [
+      "两台设备均使用 R-05"
+    ],
+    "evidence_ids": [
+      "KG-13",
+      "KG-15",
+      "KG-17"
+    ],
+    "challenge": "comparison"
+  },
+  {
+    "id": "multi-01",
+    "category": "multiturn",
+    "turns": [
+      "先查 P-04 的位置。",
+      "那它填巡检记录时用哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-04 使用 R-02"
+    ],
+    "evidence_ids": [
+      "KG-11",
+      "KG-04"
+    ],
+    "challenge": "reference"
+  },
+  {
+    "id": "multi-02",
+    "category": "multiturn",
+    "turns": [
+      "先看 P-07 的表单。",
+      "现在改查 P-08，要用哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-08 使用 R-05"
+    ],
+    "evidence_ids": [
+      "KG-15",
+      "KG-17"
+    ],
+    "challenge": "device_switch",
+    "distractor_ids": [
+      "KG-14",
+      "KG-16"
+    ]
+  },
+  {
+    "id": "multi-03",
+    "category": "multiturn",
+    "turns": [
+      "帮我定位 P-05。",
+      "那台设备的负责小组是哪一个？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-05 由甲组负责"
+    ],
+    "evidence_ids": [
+      "KG-19"
+    ],
+    "challenge": "reference"
+  },
+  {
+    "id": "multi-04",
+    "category": "multiturn",
+    "turns": [
+      "查一下 P-02。",
+      "把目标换成 P-06。",
+      "它的巡检表号是多少？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-06 使用 R-05"
+    ],
+    "evidence_ids": [
+      "KG-13",
+      "KG-17"
+    ],
+    "challenge": "device_switch",
+    "distractor_ids": [
+      "KG-02",
+      "KG-05"
+    ]
+  },
+  {
+    "id": "multi-05",
+    "category": "multiturn",
+    "turns": [
+      "我刚问过 P-03 在哪里。",
+      "归哪个小组管理？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-03 由乙组负责"
+    ],
+    "evidence_ids": [
+      "KG-08"
+    ],
+    "challenge": "implicit_reference"
+  },
+  {
+    "id": "multi-06",
+    "category": "multiturn",
+    "turns": [
+      "请查询 R-04 的表单资料。",
+      "它的归档文件夹是哪一个？"
+    ],
+    "status": "answered",
+    "facts": [
+      "R-04 归档于演示档案夹 C"
+    ],
+    "evidence_ids": [
+      "KG-23"
+    ],
+    "challenge": "form_reference"
+  },
+  {
+    "id": "multi-07",
+    "category": "multiturn",
+    "turns": [
+      "先讲 P-07 的情况。",
+      "换成 P-05，它归哪个小组？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-05 由甲组负责"
+    ],
+    "evidence_ids": [
+      "KG-19"
+    ],
+    "challenge": "device_switch",
+    "distractor_ids": [
+      "KG-21"
+    ]
+  },
+  {
+    "id": "multi-08",
+    "category": "multiturn",
+    "turns": [
+      "巡检记录器备用安装在哪？",
+      "这台设备用哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-06 使用 R-05"
+    ],
+    "evidence_ids": [
+      "KG-13",
+      "KG-17"
+    ],
+    "challenge": "similar_alias",
+    "distractor_ids": [
+      "KG-12",
+      "KG-16"
+    ]
+  },
+  {
+    "id": "multi-09",
+    "category": "multiturn",
+    "turns": [
+      "我想先查 P-04。",
+      "现在只看 P-08，别再查 P-04。要填哪张表？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-08 使用 R-05"
+    ],
+    "evidence_ids": [
+      "KG-15",
+      "KG-17"
+    ],
+    "challenge": "negated_mention",
+    "distractor_ids": [
+      "KG-11",
+      "KG-04"
+    ]
+  },
+  {
+    "id": "multi-10",
+    "category": "multiturn",
+    "turns": [
+      "先查 P-06 在哪个区域。",
+      "另一个问题：访客要在哪里签到？"
+    ],
+    "status": "answered",
+    "facts": [
+      "A1 签到点"
+    ],
+    "evidence_ids": [
+      "DOC-06"
+    ],
+    "challenge": "topic_switch",
+    "distractor_ids": [
+      "KG-13"
+    ]
+  },
+  {
+    "id": "multi-11",
+    "category": "multiturn",
+    "turns": [
+      "P-03 在哪里？",
+      "那它所在区用的表单归档到哪里？"
+    ],
+    "status": "answered",
+    "facts": [
+      "P-03 的巡检表进入演示档案夹 B"
+    ],
+    "evidence_ids": [
+      "KG-03",
+      "KG-05",
+      "KG-10"
+    ],
+    "challenge": "three_hop"
+  },
+  {
+    "id": "multi-12",
+    "category": "multiturn",
+    "turns": [
+      "先查询资料终端戊。",
+      "换成查 R-03，归档在哪？"
+    ],
+    "status": "answered",
+    "facts": [
+      "R-03 归档于演示档案夹 B"
+    ],
+    "evidence_ids": [
+      "KG-10"
+    ],
+    "challenge": "form_switch",
+    "distractor_ids": [
+      "KG-14"
+    ]
+  },
+  {
+    "id": "gap-01",
+    "category": "insufficient",
+    "turns": [
+      "我刚到现场，这台设备该填哪张表？"
+    ],
+    "status": "clarify",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "missing_entity"
+  },
+  {
+    "id": "gap-02",
+    "category": "insufficient",
+    "turns": [
+      "P-05 和 P-06 的位置各是哪？",
+      "这台设备由谁负责？"
+    ],
+    "status": "clarify",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "ambiguous_reference"
+  },
+  {
+    "id": "gap-03",
+    "category": "insufficient",
+    "turns": [
+      "西段记录器，它归哪个小组？"
+    ],
+    "status": "clarify",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "shared_alias"
+  },
+  {
+    "id": "gap-04",
+    "category": "insufficient",
+    "turns": [
+      "巡检设备在哪个区？"
+    ],
+    "status": "clarify",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "unspecified_device"
+  },
+  {
+    "id": "gap-05",
+    "category": "insufficient",
+    "turns": [
+      "区域表格怎么用？",
+      "它应该放在哪个档案夹？"
+    ],
+    "status": "clarify",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "missing_entity"
+  },
+  {
+    "id": "gap-06",
+    "category": "insufficient",
+    "turns": [
+      "A 区那台设备的编号是什么？"
+    ],
+    "status": "clarify",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "ambiguous_reference"
+  },
+  {
+    "id": "gap-07",
+    "category": "insufficient",
+    "turns": [
+      "P-99 是哪个小组负责？"
+    ],
+    "status": "insufficient",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "unknown_device"
+  },
+  {
+    "id": "gap-08",
+    "category": "insufficient",
+    "turns": [
+      "P-05 是哪一年验收的？"
+    ],
+    "status": "insufficient",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "missing_attribute"
+  },
+  {
+    "id": "gap-09",
+    "category": "insufficient",
+    "turns": [
+      "R-05 的生效版本编号是什么？"
+    ],
+    "status": "insufficient",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "unrelated_document",
+    "distractor_ids": [
+      "DOC-10"
+    ]
+  },
+  {
+    "id": "gap-10",
+    "category": "insufficient",
+    "turns": [
+      "P-08 的额定电池容量是多少？"
+    ],
+    "status": "insufficient",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "missing_attribute"
+  },
+  {
+    "id": "gap-11",
+    "category": "insufficient",
+    "turns": [
+      "给我 P-01 的报修电话号码。"
+    ],
+    "status": "insufficient",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "missing_attribute"
+  },
+  {
+    "id": "gap-12",
+    "category": "insufficient",
+    "turns": [
+      "演示告警处理的响应时限有规定吗？"
+    ],
+    "status": "insufficient",
+    "facts": [],
+    "evidence_ids": [],
+    "challenge": "out_of_scope"
+  }
+]
