@@ -51,4 +51,4 @@ python evaluate.py --suite benchmark --out artifacts/benchmark_preview.json
 
 网页的问答接口也通过了真实数据库验收。先问 `P-05 用哪张表？`，再追问 `那它的表单归档到哪里？`，Neo4j 返回 `KG-12`、`KG-16` 和 `KG-23`，支持「P-05 → C 区 → R-04 → 演示档案夹 C」。复跑命令见 [README](../README.md#接入-neo4j)。
 
-生成评测将另外记录事实正确性、引用支持性、澄清结果和响应耗时。
+模型的事实正确性、引用支持性和澄清结果见[真实模型生成评测](generation-evaluation.md)。

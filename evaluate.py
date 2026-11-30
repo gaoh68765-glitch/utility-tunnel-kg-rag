@@ -1,13 +1,14 @@
 import argparse
 import hashlib
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 from time import perf_counter
 from urllib.error import URLError
 
 from neo4j_adapter import GraphLookupError, Neo4jLookup
-from qa import ChatClient, MODES, ROOT, SUITE_FILES, load_corpus, prepare_turn, preview
+from qa import ChatClient, MODES, ROOT, SUITE_FILES, ModelResponseError, load_corpus, prepare_turn, preview
 
 
 def main():
@@ -31,13 +32,18 @@ def main():
     case_bytes = (ROOT / "data" / SUITE_FILES[args.suite]).read_bytes()
     cases = json.loads(case_bytes)
     details = []
-    for case in cases:
+    for index, case in enumerate(cases, start=1):
+        if client:
+            print(f"{index}/{len(cases)} {case['id']}", file=sys.stderr, flush=True)
         question, history = case["turns"][-1], case["turns"][:-1]
         for mode in MODES:
             start = perf_counter()
             try:
                 turn = prepare_turn(corpus, question, history, mode, graph_lookup)
                 result = client.answer(turn) if client else preview(turn)
+            except ModelResponseError as error:
+                result = {"status": "error", "answer": "", "citations": [], "unknown_citations": [],
+                          "model_error": str(error), "raw_model_output": error.content}
             except GraphLookupError as error:
                 parser.exit(1, f'{case["id"]} / {mode} {error}\n')
             except (URLError, TimeoutError, ValueError, TypeError, KeyError, IndexError) as error:
@@ -86,6 +92,18 @@ def main():
             "questions_with_labelled_distractors_retrieved": sum(
                 bool(row["retrieved_distractor_ids"]) for row in rows
             ),
+        }
+    if client:
+        summary["model_settings"] = client.settings
+        summary["generation_checks"] = {
+            mode: {
+                "valid_response": sum(row["status"] != "error" for row in details if row["mode"] == mode),
+                "expected_status_match": sum(
+                    row["status"] == row["expected_status"] for row in details if row["mode"] == mode
+                ),
+                "unknown_citation_rows": sum(bool(row["unknown_citations"]) for row in details if row["mode"] == mode),
+            }
+            for mode in MODES
         }
     if args.out is not None:
         with args.out.open("x", encoding="utf-8") as destination:

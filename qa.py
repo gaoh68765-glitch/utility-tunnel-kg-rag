@@ -197,14 +197,25 @@ def preview(turn):
     }
 
 
+class ModelResponseError(ValueError):
+    def __init__(self, reason, content):
+        super().__init__(reason)
+        self.content = content
+
+
 class ChatClient:
-    def __init__(self, base_url, model, api_key=""):
+    def __init__(self, base_url, model, api_key="", max_tokens=256, json_mode=False):
         url = urlsplit(base_url)
         if url.scheme not in ("http", "https") or not url.hostname or not model:
             raise ValueError("请配置 LLM_BASE_URL 和 LLM_MODEL，地址应包含 http:// 或 https://")
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model = model
+        if max_tokens < 1:
+            raise ValueError("LLM_MAX_TOKENS 必须为正整数")
         self.api_key = api_key
+        self.settings = {"temperature": 0, "stream": False, "max_tokens": max_tokens}
+        if json_mode:
+            self.settings["response_format"] = {"type": "json_object"}
 
     @classmethod
     def from_env(cls):
@@ -212,34 +223,41 @@ class ChatClient:
             os.getenv("LLM_BASE_URL", "").strip(),
             os.getenv("LLM_MODEL", "").strip(),
             os.getenv("LLM_API_KEY", "").strip(),
+            max_tokens=int(os.getenv("LLM_MAX_TOKENS", "256")),
+            json_mode=os.getenv("LLM_JSON_MODE") == "1",
         )
 
     def answer(self, turn):
         body = json.dumps({
             "model": self.model, "messages": turn["messages"],
-            "temperature": 0, "stream": False,
+            **self.settings,
         }, ensure_ascii=False).encode("utf-8")
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         request = Request(self.url, data=body, headers=headers, method="POST")
         with urlopen(request, timeout=60) as response:
-            content = json.load(response)["choices"][0]["message"]["content"]
+            choice = json.load(response)["choices"][0]
+        content = choice["message"]["content"]
         if not isinstance(content, str):
-            raise ValueError("模型返回了非文本内容")
+            raise ModelResponseError("non_text", None)
         content = re.sub(r"^\s*\x60{3}(?:json)?\s*|\s*\x60{3}\s*$", "", content, flags=re.I)
-        output = json.loads(content)
+        try:
+            output = json.loads(content)
+        except json.JSONDecodeError as error:
+            raise ModelResponseError("invalid_json", content) from error
         if not isinstance(output, dict) or (
             output.get("status") not in ("answered", "clarify", "insufficient")
             or not isinstance(output.get("answer"), str)
             or not isinstance(output.get("citations"), list)
             or any(not isinstance(item, str) for item in output["citations"])
         ):
-            raise ValueError("模型响应未遵循约定的 JSON 格式")
+            raise ModelResponseError("invalid_fields", content)
         allowed = {item["id"] for item in turn["evidence"]}
         citations = list(dict.fromkeys(output["citations"]))
         return {
             "status": output["status"], "answer": output["answer"],
             "citations": [item for item in citations if item in allowed],
             "unknown_citations": [item for item in citations if item not in allowed],
+            "finish_reason": choice.get("finish_reason"),
         }

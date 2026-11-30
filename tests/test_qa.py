@@ -7,7 +7,7 @@ from compare_preview import compare_reports
 from export_neo4j import cypher_for
 from neo4j_adapter import GRAPH_DATASETS, GRAPH_QUERIES, GRAPH_QUERY, Neo4jLookup
 
-from qa import ChatClient, load_corpus, load_json, mentions, prepare_turn, preview
+from qa import ChatClient, ModelResponseError, load_corpus, load_json, mentions, prepare_turn, preview
 
 
 class PipelineTests(unittest.TestCase):
@@ -215,6 +215,19 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(result["citations"], ["KG-01"])
         self.assertEqual(result["unknown_citations"], ["KG-99"])
 
+    def test_model_client_retains_malformed_json_for_evaluation(self):
+        client = ChatClient("http://127.0.0.1:8000/v1", "demo", max_tokens=160, json_mode=True)
+        turn = prepare_turn(self.corpus, "P-01 位于哪里？")
+        for malformed, reason in (("{", "invalid_json"), ('{"answer": 7}', "invalid_fields")):
+            with self.subTest(reason=reason):
+                response = {"choices": [{"message": {"content": malformed}}]}
+                with patch("qa.urlopen", return_value=io.BytesIO(json.dumps(response).encode())) as call:
+                    with self.assertRaisesRegex(ModelResponseError, reason) as caught:
+                        client.answer(turn)
+                request = json.loads(call.call_args.args[0].data)
+                self.assertEqual(request["max_tokens"], 160)
+                self.assertEqual(request["response_format"], {"type": "json_object"})
+                self.assertEqual(caught.exception.content, malformed)
 
 if __name__ == "__main__":
     unittest.main()

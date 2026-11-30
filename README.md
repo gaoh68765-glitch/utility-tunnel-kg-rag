@@ -54,7 +54,7 @@ python -m unittest discover -s tests -v
 python evaluate.py --suite benchmark
 ```
 
-在 50 道合成回归题中，有 38 道标注了完整证据。仅文档组完整召回 **12/38**，文档＋图谱组完整召回 **37/38**。这组数据衡量本地样例的证据召回。真实 Neo4j 联调已在同一题集上通过逐题对照。模型回答质量另行评测。 [评测口径与失败案例](docs/experiments.md)
+在 50 道合成回归题中，有 38 道标注了完整证据。仅文档组完整召回 **12/38**，文档＋图谱组完整召回 **37/38**。这组数据衡量本地样例的证据召回。真实 Neo4j 联调已在同一题集上通过逐题对照。真实模型评测中，50 题的文档＋图谱组在 38 道可作答题上答对 23 道，其中 18 道的引用也通过复核。 [生成评测与案例](docs/generation-evaluation.md) [评测口径与失败案例](docs/experiments.md)
 
 ## 接入 Neo4j
 
@@ -85,4 +85,4 @@ $env:LLM_MODEL = "your-model-name"
 python demo.py --suite benchmark --infer
 ```
 
-在已配置相同模型地址的终端中，可通过 `python evaluate.py --infer --out artifacts/model_smoke.json` 跑 12 题生成验收。回答使用包含 `answer`、`status` 和 `citations` 的 JSON，评测文件记录漏召回证据与无效引用。
+在已配置相同模型地址的终端中，可通过 `python evaluate.py --infer --out artifacts/model_smoke.json` 跑 12 题生成验收。回答使用包含 `answer`、`status` 和 `citations` 的 JSON，评测文件记录漏召回证据与无效引用。模型接口支持 JSON 对象模式时，可设置 `LLM_JSON_MODE=1`。用 `LLM_MAX_TOKENS` 配置生成长度上限，默认 256。
