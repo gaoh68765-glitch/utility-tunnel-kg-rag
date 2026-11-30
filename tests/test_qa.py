@@ -7,7 +7,7 @@ from compare_preview import compare_reports
 from export_neo4j import cypher_for
 from neo4j_adapter import GRAPH_DATASETS, GRAPH_QUERIES, GRAPH_QUERY, Neo4jLookup
 
-from qa import ChatClient, ModelResponseError, load_corpus, load_json, mentions, prepare_turn, preview
+from qa import ChatClient, ModelResponseError, answer_turn, load_corpus, load_json, mentions, prepare_turn, preview
 
 
 class PipelineTests(unittest.TestCase):
@@ -88,6 +88,39 @@ class PipelineTests(unittest.TestCase):
         turn = prepare_turn(self.corpus, "访客由哪个小组负责？", ["查 P-70。"])
         self.assertEqual(turn["entities"], [])
         self.assertFalse(turn["needs_clarification"])
+
+    def test_device_ambiguity_skips_retrieval_and_model_calls(self):
+        graph_lookup = Mock(side_effect=AssertionError("should not query graph"))
+        client = Mock()
+        client.answer.side_effect = AssertionError("should not call model")
+        for question, history in (
+            ("排水设备位于哪个区域？", []),
+            ("这台设备用哪张表？", ["比较 P-01 和 P-02。"]),
+        ):
+            with self.subTest(question=question):
+                turn = prepare_turn(self.corpus, question, history, graph_lookup=graph_lookup)
+                reply = answer_turn(turn, client)
+                self.assertEqual(turn["evidence"], [])
+                self.assertEqual(reply["status"], "clarify")
+                self.assertIn("设备编号", reply["answer"])
+                self.assertEqual(reply["reply_source"], "clarification")
+                self.assertEqual(reply["citations"], [])
+        graph_lookup.assert_not_called()
+        client.answer.assert_not_called()
+
+    def test_known_context_and_missing_data_still_reach_the_model(self):
+        client = Mock()
+        known = prepare_turn(self.corpus, "这台设备用哪张表？", ["先看 P-01。"])
+        client.answer.return_value = {"status": "answered", "answer": "R-02"}
+        self.assertEqual(known["entities"], ["P-01"])
+        self.assertEqual(answer_turn(known, client)["reply_source"], "model")
+        client.answer.assert_called_once_with(known)
+
+        unknown = prepare_turn(self.corpus, "P-99 的采购日期是哪天？")
+        client.answer.return_value = {"status": "insufficient", "answer": "无法确认"}
+        self.assertEqual(unknown["entities"], ["P-99"])
+        self.assertEqual(answer_turn(unknown, client)["status"], "insufficient")
+        self.assertEqual(client.answer.call_count, 2)
 
     def test_ambiguous_device_requires_clarification(self):
         turn = prepare_turn(self.corpus, "那台用哪张表？", ["P-01 或 P-02 在哪？"])

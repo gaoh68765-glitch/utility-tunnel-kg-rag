@@ -79,7 +79,9 @@
       history = [...history, current].slice(-3);
       const card = document.createElement('section');
       appendText(card, 'h2', current);
-      appendText(card, 'p', (result.backend === 'model' ? '模型回答：' : '证据预览：') + result.answer);
+      const label = result.reply_source === 'clarification'
+        ? '系统追问：' : (result.backend === 'model' ? '模型回答：' : '证据预览：');
+      appendText(card, 'p', label + result.answer);
       if (result.citations.length) {
         appendText(card, 'p', '引用：' + result.citations.join('、'));
       }

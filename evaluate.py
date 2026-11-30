@@ -8,7 +8,7 @@ from time import perf_counter
 from urllib.error import URLError
 
 from neo4j_adapter import GraphLookupError, Neo4jLookup
-from qa import ChatClient, MODES, ROOT, SUITE_FILES, ModelResponseError, load_corpus, prepare_turn, preview
+from qa import ChatClient, MODES, ROOT, SUITE_FILES, ModelResponseError, answer_turn, load_corpus, prepare_turn
 
 
 def main():
@@ -40,10 +40,10 @@ def main():
             start = perf_counter()
             try:
                 turn = prepare_turn(corpus, question, history, mode, graph_lookup)
-                result = client.answer(turn) if client else preview(turn)
+                result = answer_turn(turn, client)
             except ModelResponseError as error:
                 result = {"status": "error", "answer": "", "citations": [], "unknown_citations": [],
-                          "model_error": str(error), "raw_model_output": error.content}
+                          "reply_source": "model", "model_error": str(error), "raw_model_output": error.content}
             except GraphLookupError as error:
                 parser.exit(1, f'{case["id"]} / {mode} {error}\n')
             except (URLError, TimeoutError, ValueError, TypeError, KeyError, IndexError) as error:
@@ -95,9 +95,13 @@ def main():
         }
     if client:
         summary["model_settings"] = client.settings
+        summary["model_calls"] = sum(row["reply_source"] == "model" for row in details)
         summary["generation_checks"] = {
             mode: {
                 "valid_response": sum(row["status"] != "error" for row in details if row["mode"] == mode),
+                "rule_clarifications": sum(
+                    row["reply_source"] == "clarification" for row in details if row["mode"] == mode
+                ),
                 "expected_status_match": sum(
                     row["status"] == row["expected_status"] for row in details if row["mode"] == mode
                 ),

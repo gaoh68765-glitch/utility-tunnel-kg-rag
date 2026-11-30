@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import URLError
 
 from neo4j_adapter import GraphLookupError, Neo4jLookup
-from qa import ChatClient, ROOT, SUITE_FILES, load_corpus, prepare_turn, preview
+from qa import ChatClient, ROOT, SUITE_FILES, answer_turn, load_corpus, prepare_turn
 
 
 def handler_for(corpus, client, graph_lookup):
@@ -61,7 +61,7 @@ def handler_for(corpus, client, graph_lookup):
                 return
 
             try:
-                result = client.answer(turn) if client else preview(turn)
+                result = answer_turn(turn, client)
             except (URLError, TimeoutError, ValueError, TypeError, KeyError, IndexError):
                 self.send_json({"error": "模型接口未返回有效结果。请检查模型服务、配置和输出格式。"}, 502)
                 return

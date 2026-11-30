@@ -1,6 +1,6 @@
 # 真实模型生成评测
 
-## 设置与复跑
+## 基线设置与复跑
 
 使用 Ollama 0.40.18 在 RTX 3050 Laptop GPU 上运行 `qwen2.5:3b`（Q4_K_M）。模型摘要为 `357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b`。同一模型、同一提示和历史分别接收无检索、仅文档、文档＋图谱证据。温度为 0，生成上限为 160 tokens，启用 JSON 对象输出。图谱证据由内存样例生成，真实 Neo4j 的检索一致性见[联调记录](experiments.md#neo4j-实例联调)。 [Ollama 接口文档](https://docs.ollama.com/api/openai-compatibility)
 
@@ -14,7 +14,7 @@ python evaluate.py --suite smoke --infer --out artifacts/qwen25-3b-smoke.json
 python evaluate.py --suite benchmark --infer --out artifacts/qwen25-3b-benchmark.json
 ```
 
-两套题分别跑 36 次和 150 次，同一任务每组各生成一次。两套题使用虚构语料，50 题集用于开发回归。无检索组同样受「仅使用提供的证据」约束。
+基线复跑以提交 `484ecc3` 的代码为准。两套题分别跑 36 次和 150 次，同一任务每组各生成一次。两套题使用虚构语料，50 题集用于开发回归。无检索组同样受「仅使用提供的证据」约束。
 
 ## 判分口径
 
@@ -23,7 +23,7 @@ python evaluate.py --suite benchmark --infer --out artifacts/qwen25-3b-benchmark
 - **澄清成功**要求状态为 `clarify`，并在文本中追问缺失的对象。**资料不足处理**要求状态为 `insufficient`，同时说明无法确认，不补写无依据的结论。
 - 对输出逐题按标注复核。以下是本次运行的结果。
 
-## 结果
+## 基线结果
 
 | 题集 | 证据组 | 格式有效 | 事实正确 | 事实与引用均通过 | 澄清成功 | 资料不足处理正确 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -44,3 +44,23 @@ python evaluate.py --suite benchmark --infer --out artifacts/qwen25-3b-benchmark
 | `rel-07` | 召回证据包含 P-05 位于 C 区、C 区使用 R-04。模型仍回答无法确认表单编号。 |
 | `rel-10` | 模型答出 R-04 归档于演示档案夹 C，但只引用通用档案规则 `DOC-04`，未引用给出位置的 `KG-23`。 |
 | `gap-01` | 模型文本提到请提供设备编号，但把结构化状态返回为 `insufficient`，无法通过澄清验收。 |
+
+## 应用层设备澄清
+
+设备编号缺失或候选设备不唯一时，问答接口直接返回 `clarify` 并请用户提供设备编号。网页和评测共用这个分支，逐题记录 `reply_source`，从而区分系统追问与模型回答。上一轮已明确唯一设备时继续检索。编号已给出但资料缺失时，由模型说明无法确认。
+
+改动前后使用相同的模型、生成设置、题集和语料。下面的澄清结果在无检索、仅文档、文档＋图谱三组中分别成立。
+
+| 题集 | 每组澄清成功 | 每组资料不足处理正确 | 三组实际模型请求 |
+| --- | ---: | ---: | ---: |
+| 12 题 | 0/1 → 1/1 | 1/1 → 1/1 | 36 → 33 |
+| 50 题 | 0/6 → 6/6 | 6/6 → 6/6 | 150 → 132 |
+
+在本次复测中，触发直接追问的题目与预先标注的澄清题一致。其余题的召回证据 ID 与顺序逐题一致。本节验证路由与澄清表现，事实及引用基线见上表。两套题均为合成样例。
+
+使用上文的模型环境变量，然后在当前版本复跑。
+
+```powershell
+python evaluate.py --suite smoke --infer --out artifacts/qwen25-3b-smoke-clarification.json
+python evaluate.py --suite benchmark --infer --out artifacts/qwen25-3b-benchmark-clarification.json
+```

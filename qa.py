@@ -20,6 +20,11 @@ IMPLICIT_GROUP_QUESTION = re.compile(
     r"(?:(?:归|由)?(?:哪个|哪一个|哪一|哪支)(?:小组|班组|组)(?:负责|管理)?"
     r"|负责(?:小组|班组)是哪个)[\s？?。！!呢吗]*"
 )
+UNSPECIFIED_DEVICE_LOCATION = re.compile(
+    r"(?:请问[，,\s]*)?(?:(?:巡检|监测|通风|排水)设备|设备)\s*"
+    r"(?:在哪(?:里|儿|个(?:区(?:域)?|位置))?|位于哪(?:里|个区(?:域)?)|的位置在哪(?:里|儿)?)"
+    r"[\s？?。！!呢吗]*"
+)
 SYSTEM_PROMPT = (
     '你是虚构管廊台账的问答助手。先判断对象是否明确。'
     '对象缺失时请求设备编号，证据不足时说明无法确认。'
@@ -125,15 +130,16 @@ def prepare_turn(corpus, question, history=(), mode="text_graph", graph_lookup=N
     history = tuple(history)[-3:]
     entities = mentions(question, corpus["aliases"])
     implicit_group = bool(IMPLICIT_GROUP_QUESTION.fullmatch(question))
-    needs_device = implicit_group or bool(REFERENCE.search(question))
+    implicit_device = implicit_group or bool(UNSPECIFIED_DEVICE_LOCATION.fullmatch(question))
+    needs_device = implicit_device or bool(REFERENCE.search(question))
     if needs_device and not entities:
-        # A subjectless group question should only use the immediately preceding topic.
-        context = history[-1:] if implicit_group else history
+        # An implicit device question only inherits the immediately preceding topic.
+        context = history[-1:] if implicit_device else history
         for previous_question in reversed(context):
             entities = mentions(previous_question, corpus["aliases"])
             if entities:
                 break
-    if implicit_group:
+    if implicit_device:
         entities = [entity for entity in entities if entity.startswith("P-")]
     needs_clarification = needs_device and len(entities) != 1
 
@@ -195,6 +201,14 @@ def preview(turn):
         "answer": f'检索到 {len(turn["evidence"])} 条证据。以下是交给模型前的召回结果。',
         "citations": [],
     }
+
+
+def answer_turn(turn, client=None):
+    if turn["needs_clarification"]:
+        return {**preview(turn), "reply_source": "clarification", "unknown_citations": []}
+    if client is None:
+        return {**preview(turn), "reply_source": "preview"}
+    return {**client.answer(turn), "reply_source": "model"}
 
 
 class ModelResponseError(ValueError):
