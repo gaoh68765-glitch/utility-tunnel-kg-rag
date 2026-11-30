@@ -86,3 +86,21 @@ python demo.py --suite benchmark --infer
 ```
 
 在已配置相同模型地址的终端中，可通过 `python evaluate.py --infer --out artifacts/model_smoke.json` 跑 12 题生成验收。回答使用包含 `answer`、`status` 和 `citations` 的 JSON，评测文件记录漏召回证据与无效引用。模型接口支持 JSON 对象模式时，可设置 `LLM_JSON_MODE=1`。用 `LLM_MAX_TOKENS` 配置生成长度上限，默认 256。
+
+## Neo4j 与模型联合演示
+
+完成前两节的数据库导入和模型配置后，同时启用两个后端。此次联合验收使用 Neo4j Community 2026.02.2、Ollama 上的 Qwen2.5-3B 和虚构台账。模型使用 JSON 对象模式，生成上限为 160 tokens。
+
+```powershell
+$env:LLM_JSON_MODE = "1"
+$env:LLM_MAX_TOKENS = "160"
+python demo.py --suite benchmark --neo4j --infer
+```
+
+页面选「文档＋图谱」和「关系链」。每轮可以查看实际使用的关系链证据编号和图谱来源。
+
+| 操作 | 联合验收结果 |
+| --- | --- |
+| 问「P-05 用哪张表？」 | 回答 R-04，引用 `KG-12` 和 `KG-16`。 |
+| 同一会话追问「那它的表单归档到哪里？」 | 回答演示档案夹 C，引用 `KG-12`、`KG-16` 和 `KG-23`。 |
+| 点击「新会话」，问「巡检设备在哪个区？」 | 系统要求提供设备编号，由应用层直接返回。 |

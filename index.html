@@ -31,6 +31,11 @@
       <option value="text">仅文档</option>
       <option value="none">无检索</option>
     </select>
+    <label for="layout">证据格式</label>
+    <select id="layout">
+      <option value="list">列表</option>
+      <option value="path">关系链</option>
+    </select>
     <button id="send" type="submit">提交</button>
     <button id="reset" type="button">新会话</button>
   </div>
@@ -41,6 +46,7 @@
   const form = document.querySelector('#ask');
   const question = document.querySelector('#question');
   const mode = document.querySelector('#mode');
+  const layout = document.querySelector('#layout');
   const responses = document.querySelector('#responses');
   const errorBox = document.querySelector('#error');
   const send = document.querySelector('#send');
@@ -72,7 +78,9 @@
       const response = await fetch('/ask', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({question: current, history, mode: mode.value})
+        body: JSON.stringify({
+          question: current, history, mode: mode.value, evidence_layout: layout.value
+        })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
@@ -85,7 +93,13 @@
       if (result.citations.length) {
         appendText(card, 'p', '引用：' + result.citations.join('、'));
       }
+      if (result.path_evidence_ids?.length) {
+        appendText(card, 'p', '关系链证据：' + result.path_evidence_ids.join('、'));
+      }
       if (result.evidence.length) {
+        if (result.graph_backend === 'neo4j' && result.evidence.some(item => item.id.startsWith('KG-'))) {
+          appendText(card, 'p', '图谱来源：Neo4j');
+        }
         const list = appendText(card, 'ul', '');
         for (const item of result.evidence) {
           appendText(list, 'li', '[' + item.id + '] ' + item.title + '　' + item.text);

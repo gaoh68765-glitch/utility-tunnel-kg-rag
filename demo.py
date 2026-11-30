@@ -51,13 +51,14 @@ def handler_for(corpus, client, graph_lookup):
                 ):
                     raise ValueError("历史限最近三条用户提问")
                 turn = prepare_turn(
-                    corpus, question, history, payload.get("mode", "text_graph"), graph_lookup
+                    corpus, question, history, payload.get("mode", "text_graph"),
+                    graph_lookup, evidence_layout=payload.get("evidence_layout", "list"),
                 )
             except GraphLookupError as error:
                 self.send_json({"error": str(error)}, 502)
                 return
             except (TypeError, ValueError):
-                self.send_json({"error": "请检查问题、历史和证据组。"}, 400)
+                self.send_json({"error": "请检查问题、历史、证据组和证据格式。"}, 400)
                 return
 
             try:
@@ -68,7 +69,9 @@ def handler_for(corpus, client, graph_lookup):
 
             self.send_json({
                 "backend": "model" if client else "preview",
+                "graph_backend": "neo4j" if graph_lookup else "fixture",
                 "evidence": turn["evidence"],
+                "path_evidence_ids": turn["path_evidence_ids"],
                 **result,
             })
 
